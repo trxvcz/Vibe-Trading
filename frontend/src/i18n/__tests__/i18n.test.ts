@@ -170,7 +170,7 @@ describe("i18n utilities", () => {
     // the order the switcher renders, and that "en" stays first so the
     // primary-match fallback in Layout resolves regional codes to it.
     const codes = SUPPORTED_LANGUAGES.map((l) => l.code);
-    expect(codes).toEqual(["en", "zh-CN", "ja", "ko", "ar", "fa", "es", "de", "pt-BR", "id", "tr"]);
+    expect(codes).toEqual(["en", "zh-CN", "ja", "ko", "ar", "fa", "es", "de", "pt-BR", "id", "tr", "pl"]);
   });
 
   it("accepts zh-CN as an explicit supported language", async () => {
@@ -186,6 +186,15 @@ describe("i18n utilities", () => {
 // Key parity cannot detect a locale filled with copied English or mojibake.
 // International names and words also used verbatim in Turkish stay unchanged.
 describe("new locale content", () => {
+  it("Polish does not ship copied English prose", () => {
+    // Words such as "Backtest" are also Polish and product names stay as they
+    // are, so only longer texts prove a missed translation.
+    const copied = Object.entries(collectStrings(locales.pl)).filter(([key, value]) =>
+      value === enStrings[key] && (value.replace(/\{\{.*?\}\}/g, "").match(/[A-Za-z]{2,}/g) ?? []).length > 3,
+    ).map(([key]) => key);
+    expect(copied).toEqual([]);
+  });
+
   it("Turkish does not ship copied English UI text", () => {
     const sharedTerms = new Set([
       "SDK", "Sharpe", "Model", "AppID", "AppSecret", "IMAP SSL", "IMAP STARTTLS",
@@ -202,7 +211,7 @@ describe("new locale content", () => {
     expect(copied).toEqual([]);
   });
 
-  it.each(["tr", "fa"])("%s has no UTF-8 text decoded as Windows-1252", (code) => {
+  it.each(["tr", "fa", "pl"])("%s has no UTF-8 text decoded as Windows-1252", (code) => {
     const broken = Object.entries(collectStrings(locales[code]))
       .filter(([, value]) => /â€|Ã|Â|\uFFFD/.test(value)).map(([key]) => key);
     expect(broken).toEqual([]);

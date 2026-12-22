@@ -34,6 +34,7 @@ _COPY = {
     "id": "Riset|Riset terjadwal|Desk|Tugas latar belakang|Akun simulasi|Akun bayangan|Pesan uji|Selesai|Gagal|Terputus|Selesai sebagian|Perlu ditinjau|Penyelesaian selesai|Penyelesaian terhambat|Penyelesaian pulih|Lihat kotak masuk tugas.",
     "fa": "پژوهش|پژوهش زمان‌بندی‌شده|Desk|کار پس‌زمینه|حساب آزمایشی|حساب سایه|پیام آزمایشی|تکمیل شد|ناموفق|متوقف شد|تکمیل جزئی|نیاز به بررسی|تسویه شد|تسویه مسدود شد|تسویه از سر گرفته شد|صندوق کارها را بررسی کنید.",
     "tr": "Araştırma|Planlı araştırma|Araştırma masası|Arka plan görevi|Deneme hesabı|Gölge hesap|Test mesajı|Tamamlandı|Başarısız|Kesildi|Kısmen tamamlandı|İnceleme gerekli|Takas tamamlandı|Takas engellendi|Takas yeniden başladı|Ayrıntılar için görev kutusunu açın.",
+    "pl": "Analiza|Zaplanowana analiza|Desk|Zadanie w tle|Konto symulowane|Konto cień|Wiadomość testowa|Ukończono|Niepowodzenie|Przerwano|Ukończono częściowo|Wymaga przeglądu|Rozliczono|Rozliczenie zablokowane|Przywrócono rozliczanie|Szczegóły znajdziesz w skrzynce zadań.",
 }
 LABELS = {lang: dict(zip(_KEYS, line.split("|"), strict=True)) for lang, line in _COPY.items()}
 

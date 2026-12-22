@@ -11,7 +11,7 @@ from src.channels.targets import DeliveryTarget, resolve_delivery_target
 from src.notifications.contracts import identity
 
 CATEGORIES = ("research", "attention", "settlement")
-LOCALES = ("en", "zh-CN", "ja", "ko", "ar", "es", "de", "pt-BR", "id", "fa", "tr")
+LOCALES = ("en", "zh-CN", "ja", "ko", "ar", "es", "de", "pt-BR", "id", "fa", "tr", "pl")
 
 
 class Rule(BaseModel):

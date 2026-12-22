@@ -132,7 +132,7 @@ describe("PositionsTab", () => {
     ["ar", "الأسهم التايوانية"], ["fa", "سهام تایوان"],
     ["es", "Acciones de Taiwán"], ["de", "Taiwanesische Aktien"],
     ["pt-BR", "Ações de Taiwan"], ["id", "Saham Taiwan"],
-    ["tr", "Tayvan Hisseleri"],
+    ["tr", "Tayvan Hisseleri"], ["pl", "Akcje z Tajwanu"],
   ])("renders both Taiwan venues with the translated chart labels in %s", async (language, label) => {
     await i18n.changeLanguage(language);
     render(<PositionsTab run={makeRun([

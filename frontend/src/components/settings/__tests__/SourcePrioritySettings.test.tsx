@@ -84,7 +84,7 @@ describe("SourcePrioritySettings", () => {
     ["ar", "الأسهم التايوانية"], ["fa", "سهام تایوان"],
     ["es", "Acciones de Taiwán"], ["de", "Taiwanesische Aktien"],
     ["pt-BR", "Ações de Taiwan"], ["id", "Saham Taiwan"],
-    ["tr", "Tayvan Hisseleri"],
+    ["tr", "Tayvan Hisseleri"], ["pl", "Akcje z Tajwanu"],
   ])("renders the Taiwan source-order option in %s", async (language, label) => {
     await i18n.changeLanguage(language);
     const settings = dataSourceSettings();

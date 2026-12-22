@@ -193,11 +193,11 @@ describe("Layout accessibility", () => {
     expect(() => renderLayout()).not.toThrow();
   });
 
-  it("exposes all eleven language choices through a labeled picker", () => {
+  it("exposes all twelve language choices through a labeled picker", () => {
     renderLayout();
 
     const picker = screen.getByRole("combobox", { name: "Language" });
-    expect(within(picker).getAllByRole("option")).toHaveLength(11);
+    expect(within(picker).getAllByRole("option")).toHaveLength(12);
     expect(picker).toHaveValue("en");
   });
 
