@@ -95,6 +95,10 @@ class ExtraEtfImportRequest(BaseModel):
     max_age_days: int = Field(strict=True, ge=1, le=365)
 
 
+class ManualHoldingsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=256 * 1024)
+
+
 class RebalanceRequest(BaseModel):
     snapshot_id: str
     target_weights: dict[str, StrictFloat | StrictInt] = Field(max_length=20001)
@@ -354,6 +358,22 @@ def register_portfolio_routes(app: FastAPI) -> None:
         try:
             imported = service().settings_store.import_store.create(**payload.model_dump())
             return {"status": "ok", "import": imported}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/portfolio/imports/manual/preview", dependencies=[Depends(require_auth)])
+    def preview_manual_holdings(payload: ManualHoldingsRequest):
+        try:
+            return {"status": "ok", "preview": service().preview_holdings(payload.text)}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.post("/api/portfolio/imports/manual", dependencies=[Depends(require_settings_write_auth)])
+    def import_manual_holdings(payload: ManualHoldingsRequest):
+        try:
+            return {"status": "ok", "imports": service().import_holdings(payload.text)}
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -1,4 +1,7 @@
-"""Immutable, opt-in extraETF holdings imports, separate from broker connections."""
+"""Opt-in holdings imports, separate from broker connections.
+
+extraETF exports are immutable. A manual list is replaced by the next list for the same account.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +17,10 @@ from typing import Any
 from src.config.paths import get_runtime_root
 from src.portfolio.extraetf import parse_export
 from src.portfolio.iso4217 import is_iso_currency
+from src.portfolio.manual import Quotes, quote_symbols, quoted_positions, source_id
 
 MAX_IMPORT_BYTES = 4 * 1024 * 1024
+IMPORT_KINDS = frozenset({"extraetf", "manual"})
 
 
 def aware_time(value: str) -> datetime:
@@ -108,6 +113,41 @@ class PortfolioImportStore:
             db.execute("INSERT INTO imports VALUES (?, ?)", (payload["id"], json.dumps(payload, ensure_ascii=False)))
         return self.metadata(payload)
 
+    def save_manual(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Store parsed manual rows, one import per account, replacing older lists.
+
+        Args:
+            rows: Rows from ``manual.parse_holdings``.
+
+        Returns:
+            Public metadata per account, in list order.
+
+        Raises:
+            ValueError: If any row has an error; nothing is stored.
+        """
+        accounts: dict[str, list[dict[str, Any]]] = {}
+        for row in rows:
+            if row["error"]:
+                raise ValueError(f"Line {row['line']}: {row['error']}")
+            accounts.setdefault(source_id(row["account"]), []).append(row)
+        now = datetime.now(timezone.utc).isoformat()
+        payloads = []
+        for key, items in accounts.items():
+            positions = [{k: row[k] for k in ("symbol", "quantity", "cost_price", "cost_currency")} for row in items]
+            payloads.append({
+                "id": key, "source_kind": "manual", "label": items[0]["account"],
+                "imported_at": now, "expected_positions": len(positions),
+                "sha256": hashlib.sha256(json.dumps(positions).encode()).hexdigest(),
+                "valuation_basis": "quantity_times_market_price", "cash_included": False,
+                "positions": positions,
+            })
+        with self._connect() as db:
+            db.executemany(
+                "INSERT INTO imports VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload",
+                [(payload["id"], json.dumps(payload, ensure_ascii=False)) for payload in payloads],
+            )
+        return [self.metadata(payload) for payload in payloads]
+
     @staticmethod
     def metadata(payload: dict[str, Any]) -> dict[str, Any]:
         """Return source metadata without underlying account identifiers."""
@@ -120,7 +160,7 @@ class PortfolioImportStore:
         if row is None:
             raise ValueError(f"unknown portfolio import: {source_id}")
         payload = json.loads(row[0])
-        if require_fresh and aware_time(payload["expires_at"]) <= datetime.now(timezone.utc):
+        if require_fresh and payload["source_kind"] == "extraetf" and aware_time(payload["expires_at"]) <= datetime.now(timezone.utc):
             raise ValueError("extraETF export is stale; import a new Investments export")
         return payload
 
@@ -131,10 +171,36 @@ class PortfolioImportStore:
         with self._connect() as db:
             return [self.metadata(json.loads(row[0])) for row in db.execute("SELECT payload FROM imports ORDER BY rowid")]
 
-    def collect(self, source: Any) -> dict[str, Any]:
-        """Produce a holdings-only source; never read a broker or request a quote."""
+    def collect(self, source: Any, quotes: Quotes = quote_symbols) -> dict[str, Any]:
+        """Produce a holdings-only source; never read a broker.
+
+        Args:
+            source: Selected import.
+            quotes: Price reader for manual lists. extraETF exports keep their own prices.
+
+        Returns:
+            Positions and import metadata.
+
+        Raises:
+            ValueError: The import is stale, or a manual holding has no usable price.
+        """
         payload = self.get(source.id, require_fresh=True)
         positions = payload.pop("positions")
+        if payload["source_kind"] == "manual":
+            rows = quoted_positions(positions, quotes)
+            failures = [row["error"] for row in rows if row.get("error")]
+            if failures:
+                more = f" ({len(failures) - 1} more)" if len(failures) > 1 else ""
+                raise ValueError(failures[0] + more)
+            positions = [{
+                "broker": "manual", "symbol": row["symbol"], "name": row["name"], "asset_type": row["asset_type"],
+                "market": row["symbol"].rpartition(".")[2], "currency": row["currency"],
+                "price_currency": row["currency"], "quantity": row["quantity"], "cost_price": row["cost_price"],
+                "market_price": row["market_price"], "price_as_of": row["price_as_of"],
+                "updated_at": row["price_as_of"], "source_id": source.id, "source_kind": "manual",
+                "source_label": source.label, "profile_id": None,
+            } for row in rows]
+            return {"status": "ok", "positions": positions, "account": {}, "import_metadata": payload}
         # Older imports folded GBp into GBP before storing, and have no raw CSV.
         if not payload.get("currency_units_checked") and any(row["currency"] == "GBP" for row in positions):
             raise ValueError("Reimport the original Investments export to confirm pounds versus pence.")

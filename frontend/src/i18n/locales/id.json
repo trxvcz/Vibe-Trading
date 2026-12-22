@@ -3621,6 +3621,20 @@
       "host": "Host",
       "port": "Port"
     },
+    "holdingsImport": {
+      "title": "Impor daftar kepemilikan",
+      "hint": "Untuk broker tanpa koneksi. Satu posisi per baris: akun; simbol; jumlah; harga beli; mata uang. Dua yang terakhir opsional. Harga berasal dari Yahoo; hanya simbol yang dikirim. Kas tidak disertakan.",
+      "list": "Daftar kepemilikan",
+      "file": "Atau muat berkas CSV",
+      "check": "Periksa daftar",
+      "checking": "Memeriksa harga…",
+      "total": "Jumlah: {{value}}",
+      "fix": "Perbaiki atau hapus baris yang ditandai, lalu periksa daftar lagi.",
+      "save": "Simpan kepemilikan",
+      "success": "Tersimpan. Tutup panel ini dan segarkan Portofolio untuk melihat nilainya. Daftar baru untuk akun yang sama akan menggantikan daftar ini.",
+      "source": "Daftar kepemilikan",
+      "entered": "{{label}}: jumlah dimasukkan pada {{time}}, dinilai dengan harga Yahoo. Kas tidak disertakan. Impor daftar baru setelah bertransaksi."
+    },
     "imports": {
       "title": "Impor extraETF Investments",
       "hint": "Hanya kepemilikan, tanpa kas atau harga langsung. Waktu perubahan berkas bukan waktu pengamatan harga; tempat perdagangan ISIN belum teridentifikasi.",

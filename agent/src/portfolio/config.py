@@ -14,7 +14,7 @@ from src.config.paths import get_runtime_root
 from src.research_lab.provenance import evidence_json
 from src.portfolio.compatibility import profile_compatibility
 from src.portfolio.fx import DISPLAY_RATE_CURRENCIES
-from src.portfolio.imports import PortfolioImportStore
+from src.portfolio.imports import IMPORT_KINDS, PortfolioImportStore
 from src.portfolio.iso4217 import is_iso_currency
 from src.trading.connections import (
     ConnectionStore,
@@ -131,11 +131,13 @@ def source_catalog(
     for imported in (import_store or PortfolioImportStore()).list():
         source = selected.get(imported["id"])
         rows.append({
-            **imported, "connection_id": imported["id"], "connector": "extraetf",
+            **imported, "connection_id": imported["id"], "connector": imported["source_kind"],
             "profile_id": "", "environment": "import", "transport": "file_import",
             "readonly": True, "capabilities": [], "supports_reconnect": False,
             "credential_fields": [], "credential_status": {}, "credentials_configured": True,
-            "notes": "Holdings export only; no account cash, no live quotes, no execution.",
+            "notes": ("Holdings list valued at Yahoo prices; no account cash, no execution."
+                      if imported["source_kind"] == "manual"
+                      else "Holdings export only; no account cash, no live quotes, no execution."),
             "selected": source is not None, "source_id": source.id if source else None,
             "portfolio_compatibility": None,
         })
@@ -215,15 +217,17 @@ def parse_settings(
         if not _SOURCE_ID_RE.fullmatch(connection_id):
             raise ValueError(f"invalid portfolio connection id: {connection_id or '?'}")
         source_kind = raw.get("source_kind", "connection")
-        if source_kind not in {"connection", "extraetf"}:
+        if source_kind != "connection" and source_kind not in IMPORT_KINDS:
             raise ValueError("unknown portfolio source_kind")
-        if source_kind == "extraetf":
+        if source_kind in IMPORT_KINDS:
             imported = (import_store or PortfolioImportStore()).get(connection_id)
+            if imported["source_kind"] != source_kind:
+                raise ValueError("portfolio source_kind does not match the import")
             if connection_id in seen_ids:
                 raise ValueError("portfolio source ids must be unique")
             if raw.get("enabled", True):
                 environments.add("import")
-                groups = {row["portfolio_id"] for row in imported["positions"]}
+                groups = {row["portfolio_id"] for row in imported["positions"] if "portfolio_id" in row}
                 if groups & imported_portfolios:
                     raise ValueError("selected extraETF exports contain overlapping Portfolio IDs; replace the older source")
                 imported_portfolios.update(groups)
@@ -232,7 +236,7 @@ def parse_settings(
                 raise ValueError("portfolio source labels must contain 1 to 80 printable characters")
             seen_ids.add(connection_id)
             sources.append(PortfolioSource(connection_id, label, raw.get("enabled", True),
-                                           int(raw.get("order", index)), False, "extraetf"))
+                                           int(raw.get("order", index)), False, source_kind))
             continue
         legacy_profile_id = str(raw.get("profile_id") or "").strip().lower()
         if legacy_profile_id:

@@ -178,8 +178,8 @@ export interface PortfolioAccount {
       settling_cash: number | null;
     })>;
   }[];
-  source_kind?: "connection" | "extraetf";
-  import_metadata?: { source_mtime: string; expires_at: string; as_of_source: string } | null;
+  source_kind?: "connection" | "extraetf" | "manual";
+  import_metadata?: { source_mtime?: string; expires_at?: string; as_of_source?: string; imported_at?: string } | null;
   source_id?: string;
   profile_id?: string;
   label?: string;
@@ -236,7 +236,7 @@ export interface PortfolioSnapshot {
     brokers?: string[];
     unrealized_pnl_usd?: number | null;
   }>;
-  warning_details?: Array<{ code: string; message: string; items?: string[]; modified?: string; expires?: string; rate?: string; observed?: string }>;
+  warning_details?: Array<{ code: string; message: string; items?: string[]; modified?: string; expires?: string; rate?: string; observed?: string; label?: string; imported?: string }>;
   warnings: string[];
 }
 
@@ -280,8 +280,28 @@ export interface PortfolioReconnectState {
   finished_at: string | null;
 }
 
+export interface HoldingsPreview {
+  currency: string;
+  ready: boolean;
+  total: number | null;
+  rows: {
+    line: number;
+    account: string;
+    input: string;
+    symbol: string | null;
+    quantity: number | null;
+    cost_price: number | null;
+    error: string | null;
+    name?: string;
+    currency?: string;
+    market_price?: number;
+    price_as_of?: string;
+    value: number | null;
+  }[];
+}
+
 export interface PortfolioSourceSettings {
-  source_kind?: "connection" | "extraetf";
+  source_kind?: "connection" | "extraetf" | "manual";
   connection_id: string;
   label: string;
   enabled: boolean;
@@ -297,7 +317,7 @@ export interface PortfolioSettings {
 export interface PortfolioSourceCatalogItem {
   margin_limits_only?: boolean;
   paper_reads_unverified?: boolean;
-  source_kind?: "connection" | "extraetf";
+  source_kind?: "connection" | "extraetf" | "manual";
   id: string;
   connection_id: string;
   profile_id: string;
@@ -1074,6 +1094,11 @@ export const api = {
       `/api/connections/${encodeURIComponent(connectionId)}`,
       { method: "DELETE" },
     ),
+  // Prices are read one symbol at a time, so a long list needs more than the default timeout.
+  previewHoldings: (text: string) =>
+    request<{ status: string; preview: HoldingsPreview }>("/api/portfolio/imports/manual/preview", { method: "POST", body: JSON.stringify({ text }) }, 600_000),
+  importHoldings: (text: string) =>
+    request<{ status: string; imports: { id: string; label: string }[] }>("/api/portfolio/imports/manual", { method: "POST", body: JSON.stringify({ text }) }),
   importExtraEtf: (payload: { csv_text: string; label: string; source_mtime: string; expected_positions: number; max_age_days: number }) =>
     request<{ status: string; import: { id: string } }>("/api/portfolio/imports/extraetf", { method: "POST", body: JSON.stringify(payload) }),
   proposePortfolioRebalance: (snapshotId: string, targetWeights: Record<string, number>) =>

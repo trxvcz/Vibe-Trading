@@ -677,7 +677,7 @@ class PortfolioStore:
         """
 
         allowed = {a["source_id"]: _account_identity(a) for a in snapshot["accounts"]
-                   if a.get("source_id") and (a.get("binding_key") or a.get("source_kind") == "extraetf")}
+                   if a.get("source_id") and (a.get("binding_key") or a.get("source_kind") in {"extraetf", "manual"})}
         logins = {key: login for key, (_, login) in allowed.items() if login}
         result = {key: [] for key in allowed}
         if not allowed:

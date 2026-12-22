@@ -3583,6 +3583,20 @@
       "host": "Sunucu",
       "port": "Bağlantı noktası"
     },
+    "holdingsImport": {
+      "title": "Varlık listesini içe aktar",
+      "hint": "Bağlantısı olmayan aracı kurumlar için. Her satıra bir varlık: hesap; sembol; miktar; alış fiyatı; para birimi. Son ikisi isteğe bağlıdır. Fiyatlar Yahoo'dan alınır; yalnızca semboller gönderilir. Nakit dahil değildir.",
+      "list": "Varlık listesi",
+      "file": "Veya CSV dosyası yükle",
+      "check": "Listeyi denetle",
+      "checking": "Fiyatlar denetleniyor…",
+      "total": "Toplam: {{value}}",
+      "fix": "İşaretli satırları düzeltin veya kaldırın, ardından listeyi yeniden denetleyin.",
+      "save": "Varlıkları kaydet",
+      "success": "Kaydedildi. Değerleri görmek için bu paneli kapatıp portföyü yenileyin. Aynı hesap için yeni bir liste bunun yerini alır.",
+      "source": "Varlık listesi",
+      "entered": "{{label}}: miktarlar {{time}} tarihinde girildi, Yahoo fiyatlarıyla değerlendi. Nakit dahil değildir. İşlem yaptıktan sonra yeni bir liste içe aktarın."
+    },
     "imports": {
       "title": "extraETF Investments içe aktar",
       "hint": "Yalnızca varlıklar; nakit veya canlı fiyat içermez. Dosya değişiklik zamanı fiyat gözlem zamanı değildir; ISIN’lerin işlem yeri belirlenmemiştir.",
