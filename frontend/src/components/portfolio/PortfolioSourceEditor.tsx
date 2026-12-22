@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, Plus, Save, Trash2, X } from "lucide-react";
 import { ExtraEtfImport } from "@/components/portfolio/ExtraEtfImport";
+import { HoldingsImport } from "@/components/portfolio/HoldingsImport";
 import { ConnectionCenter } from "@/components/portfolio/ConnectionCenter";
 import type {
   PortfolioSettings,
@@ -106,7 +107,7 @@ export function PortfolioSourceEditor({ open, hasRate, displayCurrencies = ["USD
         label: connection.label,
         enabled: true,
         order: draft.sources.length,
-        include_cash: connection.source_kind !== "extraetf" && connection.connector !== "toss",
+        include_cash: (connection.source_kind ?? "connection") === "connection" && connection.connector !== "toss",
       }],
     });
     setConnectionToAdd("");
@@ -144,14 +145,14 @@ export function PortfolioSourceEditor({ open, hasRate, displayCurrencies = ["USD
               return <article key={source.connection_id} className="rounded-lg border bg-card p-4">
                 <div className="flex items-start gap-3">
                   <input type="checkbox" disabled={connection?.paper_reads_unverified || connection?.margin_limits_only} checked={source.enabled} onChange={(event) => updateSource(index, { enabled: event.target.checked })} className="mt-2 h-4 w-4 accent-primary" aria-label={t("portfolio.editor.enableAccount")} />
-                  <div className="min-w-0 flex-1"><input value={source.label} onChange={(event) => updateSource(index, { label: event.target.value })} className={fieldClass} aria-label={t("portfolio.editor.accountLabel")} /><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{connection?.connector.toUpperCase()}</span><span>·</span><span>{source.source_kind === "extraetf" ? t("portfolio.imports.source") : connection?.environment === "live" ? t("portfolio.env.live") : t("portfolio.env.paper")}</span><span>·</span><span>{connection?.transport}</span></div></div>
+                  <div className="min-w-0 flex-1"><input value={source.label} onChange={(event) => updateSource(index, { label: event.target.value })} className={fieldClass} aria-label={t("portfolio.editor.accountLabel")} /><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{connection?.connector.toUpperCase()}</span><span>·</span><span>{source.source_kind === "manual" ? t("portfolio.holdingsImport.source") : source.source_kind === "extraetf" ? t("portfolio.imports.source") : connection?.environment === "live" ? t("portfolio.env.live") : t("portfolio.env.paper")}</span><span>·</span><span>{connection?.transport}</span></div></div>
                   <div className="flex gap-1"><button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="rounded p-1.5 hover:bg-muted disabled:opacity-30" aria-label={t("portfolio.editor.moveUp")}><ArrowUp className="h-4 w-4" /></button><button type="button" onClick={() => move(index, 1)} disabled={index === draft.sources.length - 1} className="rounded p-1.5 hover:bg-muted disabled:opacity-30" aria-label={t("portfolio.editor.moveDown")}><ArrowDown className="h-4 w-4" /></button><button type="button" onClick={() => remove(index)} className="rounded p-1.5 text-danger hover:bg-danger/10" aria-label={t("portfolio.editor.removeAccount")}><Trash2 className="h-4 w-4" /></button></div>
                 </div>
                 {connection?.connector === "toss" &&
                   <p className="mt-3 text-xs text-muted-foreground">{t("portfolio.notices.toss")}</p>}
                 {connection?.paper_reads_unverified && <p className="mt-3 text-sm text-warning">{t("runtime.unverifiedPaperReads")}</p>}
                 {connection?.margin_limits_only && <p className="mt-3 text-sm text-warning">{t("runtime.marginLimitsOnly")}</p>}
-                {!connection?.paper_reads_unverified && !connection?.margin_limits_only && source.source_kind !== "extraetf" && <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" disabled={connection?.connector === "toss" && !source.include_cash} checked={source.include_cash} onChange={(event) => updateSource(index, { include_cash: event.target.checked })} className="h-4 w-4 accent-primary" />{t("portfolio.editor.includeCash")}</label>}
+                {!connection?.paper_reads_unverified && !connection?.margin_limits_only && (source.source_kind ?? "connection") === "connection" && <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" disabled={connection?.connector === "toss" && !source.include_cash} checked={source.include_cash} onChange={(event) => updateSource(index, { include_cash: event.target.checked })} className="h-4 w-4 accent-primary" />{t("portfolio.editor.includeCash")}</label>}
               </article>;
             })}
             {!draft.sources.length ? <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">{t("portfolio.editor.noAccounts")}</div> : null}
@@ -162,6 +163,7 @@ export function PortfolioSourceEditor({ open, hasRate, displayCurrencies = ["USD
           <div className="flex items-end justify-between gap-3"><div><h3 className="text-sm font-medium">{t("portfolio.editor.addTitle")}</h3><p className="mt-1 text-xs text-muted-foreground">{t("portfolio.editor.addHint")}</p></div><button type="button" onClick={() => setConnectionCenterOpen(true)} className="shrink-0 text-xs text-primary">{t("portfolio.editor.openConnections")}</button></div>
           <div className="mt-3 flex gap-2"><select value={connectionToAdd} onChange={(event) => setConnectionToAdd(event.target.value)} className={fieldClass} aria-label={t("portfolio.editor.addTitle")} disabled={!available.length}><option value="">{available.length ? t("portfolio.editor.chooseConnection") : t("portfolio.editor.noConnections")}</option>{available.map((connection) => <option key={connection.connection_id} value={connection.connection_id}>{connection.label}</option>)}</select><button type="button" onClick={add} disabled={!available.length} className="inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-sm disabled:opacity-40"><Plus className="h-4 w-4" />{t("portfolio.editor.add")}</button></div>
         </section>
+        <HoldingsImport onImported={onConnectionsChanged} />
         <ExtraEtfImport onImported={onConnectionsChanged} />
       </div>
 

@@ -64,7 +64,7 @@ def propose_rebalance(snapshot: dict[str, Any], target_weights: dict[str, Any]) 
         raise ValueError("rebalancing requires a complete snapshot and a successful FX refresh")
     for account in snapshot["accounts"]:
         metadata = account.get("import_metadata")
-        if metadata and aware_time(metadata["expires_at"]) <= datetime.now(timezone.utc):
+        if metadata and metadata.get("expires_at") and aware_time(metadata["expires_at"]) <= datetime.now(timezone.utc):
             raise ValueError("imported evidence is stale; import a new export before rebalancing")
     valuation = snapshot["valuation"]
     if Decimal(str(valuation.get("unpriced_or_other_usd", 0))) != 0 or any(

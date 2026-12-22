@@ -3621,6 +3621,20 @@
       "host": "Servidor",
       "port": "Puerto"
     },
+    "holdingsImport": {
+      "title": "Importar una lista de posiciones",
+      "hint": "Para brókeres sin conexión. Una posición por línea: cuenta; símbolo; cantidad; precio de compra; divisa. Los dos últimos son opcionales. Los precios proceden de Yahoo; solo se envían los símbolos. No incluye efectivo.",
+      "list": "Lista de posiciones",
+      "file": "O cargar un archivo CSV",
+      "check": "Comprobar lista",
+      "checking": "Comprobando precios…",
+      "total": "Total: {{value}}",
+      "fix": "Corrija o elimine las líneas marcadas y vuelva a comprobar la lista.",
+      "save": "Guardar posiciones",
+      "success": "Guardado. Cierre este panel y actualice la cartera para ver los valores. Una lista nueva para la misma cuenta sustituye a esta.",
+      "source": "Lista de posiciones",
+      "entered": "{{label}}: cantidades introducidas el {{time}}, valoradas a precios de Yahoo. No incluye efectivo. Importe una lista nueva después de operar."
+    },
     "imports": {
       "title": "Importar extraETF Investments",
       "hint": "Solo posiciones, sin efectivo ni precios en tiempo real. La fecha del archivo no es la fecha de observación del precio; los ISIN no tienen un mercado resuelto.",

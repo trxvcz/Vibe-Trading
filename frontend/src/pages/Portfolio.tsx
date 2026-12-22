@@ -151,6 +151,7 @@ function useSourceLabel() {
       ? `${t("portfolio.env.paper")} · ${t("portfolio.notices.injected")}` : t("portfolio.notices.injected");
     if (account.environment === "paper") return t("portfolio.env.paper");
     if (account.environment === "live") return t("portfolio.env.live");
+    if (account.source_kind === "manual") return t("portfolio.holdingsImport.source");
     if (account.environment === "import") return t("portfolio.imports.source");
     return t("reports.unknown");
   };
@@ -767,6 +768,7 @@ function PortfolioNotice({ detail, fallback }: {
   const items = detail.items?.join(", ");
   switch (detail.code) {
     case "import": return <>{t("portfolio.imports.hint")} {t("portfolio.imports.mtime", { time: dateTime(detail.modified) })} · {t("portfolio.imports.expires", { time: dateTime(detail.expires) })}</>;
+    case "manualImport": return t("portfolio.holdingsImport.entered", { label: detail.label, time: dateTime(detail.imported) });
     case "overlap": return t("portfolio.imports.overlap");
     case "cachedFx": return t("portfolio.notices.cachedFx");
     case "LongbridgePossibleOverlap": return t("portfolio.accounts.longbridgeOverlap");
@@ -787,6 +789,7 @@ function CredentialCard({ account }: { account: PortfolioAccount }) {
   const auth = account.auth;
   const notice = auth?.readonly && (account.broker === "kis" || account.broker === "upbit" || account.broker === "toss")
     ? t(`portfolio.notices.${account.broker}`) : null;
+  if (account.source_kind === "manual") return <div className="rounded-lg border p-4"><div className="font-medium">{account.label}</div>{account.import_metadata?.imported_at && <p className="mt-2 text-sm">{t("portfolio.holdingsImport.entered", { label: account.label, time: dateTime(account.import_metadata.imported_at) })}</p>}</div>;
   if (account.source_kind === "extraetf") return <div className="rounded-lg border p-4"><div className="font-medium">{account.label}</div><p className="mt-2 text-sm">{t("portfolio.imports.hint")}</p>{account.import_metadata && <><p className="mt-2 text-xs">{t("portfolio.imports.mtime", { time: dateTime(account.import_metadata.source_mtime) })}</p><p className="text-xs">{t("portfolio.imports.expires", { time: dateTime(account.import_metadata.expires_at) })}</p></>}</div>;
   const renewal = auth?.renewal === "automatic"
     ? t("portfolio.credentials.renewalAutomatic")

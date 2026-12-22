@@ -3621,6 +3621,20 @@
       "host": "Host",
       "port": "Port"
     },
+    "holdingsImport": {
+      "title": "Import a holdings list",
+      "hint": "For brokers without a connection. One holding per line: account; symbol; quantity; purchase price; currency. The last two are optional. Prices come from Yahoo; only symbols are sent. Cash is not included.",
+      "list": "Holdings list",
+      "file": "Or load a CSV file",
+      "check": "Check list",
+      "checking": "Checking prices…",
+      "total": "Total: {{value}}",
+      "fix": "Fix or remove the marked lines, then check the list again.",
+      "save": "Save holdings",
+      "success": "Saved. Close this panel and refresh Portfolio to see the values. A new list for the same account replaces this one.",
+      "source": "Holdings list",
+      "entered": "{{label}}: quantities entered {{time}}, valued at Yahoo prices. Cash is not included. Import a new list after you trade."
+    },
     "imports": {
       "title": "Import extraETF Investments",
       "hint": "Holdings only, without cash or live prices. File modification time is not a price observation; ISINs have no resolved trading venue.",

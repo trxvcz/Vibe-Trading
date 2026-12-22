@@ -75,6 +75,9 @@ def _print_portfolio_snapshot(snapshot: dict[str, common.Any]) -> None:
             connectors._print_balance_details(row["balance_details"])
         if row.get("import_metadata"):
             meta = row["import_metadata"]
+            if row.get("source_kind") == "manual":
+                common.console.print(f"{common.rich_escape(meta['label'])}: quantities entered {common.rich_escape(meta['imported_at'])}; holdings only, no cash")
+                continue
             common.console.print(f"extraETF file mtime: {common.rich_escape(meta['source_mtime'])}; expires: {common.rich_escape(meta['expires_at'])}; holdings only, no cash")
 
     holdings = common.Table(title="Holdings (combined across sources)", box=common.box.SIMPLE_HEAVY, show_lines=False)

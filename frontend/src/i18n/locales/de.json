@@ -3621,6 +3621,20 @@
       "host": "Host",
       "port": "Port"
     },
+    "holdingsImport": {
+      "title": "Bestandsliste importieren",
+      "hint": "Für Broker ohne Verbindung. Eine Position pro Zeile: Konto; Symbol; Stückzahl; Kaufpreis; Währung. Die letzten beiden sind optional. Kurse stammen von Yahoo; nur Symbole werden gesendet. Bargeld ist nicht enthalten.",
+      "list": "Bestandsliste",
+      "file": "Oder CSV-Datei laden",
+      "check": "Liste prüfen",
+      "checking": "Kurse werden geprüft…",
+      "total": "Summe: {{value}}",
+      "fix": "Korrigieren oder entfernen Sie die markierten Zeilen und prüfen Sie die Liste erneut.",
+      "save": "Bestände speichern",
+      "success": "Gespeichert. Schließen Sie diesen Bereich und aktualisieren Sie das Portfolio. Eine neue Liste für dasselbe Konto ersetzt diese.",
+      "source": "Bestandsliste",
+      "entered": "{{label}}: Stückzahlen erfasst am {{time}}, bewertet zu Yahoo-Kursen. Bargeld ist nicht enthalten. Importieren Sie nach Trades eine neue Liste."
+    },
     "imports": {
       "title": "extraETF Investments importieren",
       "hint": "Nur Bestände, ohne Bargeld oder Livekurse. Das Änderungsdatum der Datei ist kein Kurszeitpunkt; den ISINs ist kein Handelsplatz zugeordnet.",

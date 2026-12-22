@@ -9,7 +9,7 @@ from typing import Any
 
 from src.portfolio.compatibility import partial_valuation_basis
 from src.portfolio.fx import DISPLAY_RATE_CURRENCIES
-from src.portfolio.imports import aware_time
+from src.portfolio.imports import IMPORT_KINDS, aware_time
 from src.portfolio.normalization import listing_symbol
 from src.portfolio.wire import wire_number
 
@@ -178,11 +178,11 @@ def derived_balance_matches(snapshot, account):
         Other brokers can supply equity independently of position pricing.
     """
     broker = account.get("broker")
-    if broker not in {"binance", "toss", "extraetf"}:
+    if broker not in {"binance", "toss", *IMPORT_KINDS}:
         return True
     try:
         lots = [row for row in snapshot["positions"] if row["source_id"] == account["source_id"]]
-        if broker == "extraetf":
+        if broker in IMPORT_KINDS:
             metadata = account["import_metadata"]
             expected = metadata["expected_positions"]
             if (type(expected) is not int or expected != len(lots)
@@ -368,7 +368,7 @@ def _balances(snapshot):
     missing_cash = False
     for account in snapshot["accounts"]:
         source = account["source_id"]
-        if account.get("broker") in {"binance", "extraetf"} and not derived_balance_matches(snapshot, account):
+        if account.get("broker") in {"binance", *IMPORT_KINDS} and not derived_balance_matches(snapshot, account):
             raise ValueError("unreconciled_holdings")
         if account.get("broker") in {"mt5", "etoro"}:
             if (not account.get("observed_account_key") or account.get("source_kind") != "connection"
@@ -398,7 +398,7 @@ def _balances(snapshot):
                 missing_cash = True
             elif _decimal(cash) != 0:
                 raise ValueError("unexpected_cash")
-            if account.get("broker") in {"toss", "extraetf"} and total != values[source]:
+            if account.get("broker") in {"toss", *IMPORT_KINDS} and total != values[source]:
                 raise ValueError("unreconciled_holdings")
             cash = _ZERO
         accounts[source] = total, _decimal(cash)

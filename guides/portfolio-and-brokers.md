@@ -2,6 +2,22 @@
 
 When editing `portfolio.json` or sending settings through the API, use JSON booleans for `enabled` and `include_cash`. Both default to `true` when omitted. To disable a source, set `"enabled": false`. A quoted value such as `"false"` blocks refresh and hides holdings until you correct the setting and reload Portfolio.
 
+### Import a holdings list
+
+Use this for a broker without a connector. Open **Portfolio → Manage accounts → Import a holdings list** and paste one holding per line, or load a CSV file:
+
+```text
+account; symbol; quantity; purchase price; currency
+IKE; PKN.PL; 2,5; 80; PLN
+Main; HSBA.UK; 10
+```
+
+Purchase price and currency are optional. Without a purchase price, unrealized P/L stays unavailable. Separate columns with semicolons or tabs if your numbers use a decimal comma. Symbols need a market suffix: `.PL`, `.UK`, `.FR`, `.NL`, `.IT` and `.CH` are converted to the Yahoo form, and `.US`, `.DE`, `.WA`, `.L`, `.PA`, `.AS`, `.MI` and `.SW` are used directly.
+
+**Check list** reads current Yahoo prices and shows each instrument's name, price time and value. Compare the names with your account, because the same ticker can belong to another company. Saving is possible once every row has a price.
+
+Each account name becomes a separate source. A new list for the same name replaces the previous one. Every refresh reads new prices, but quantities stay as entered, so import a new list after you trade. If one holding has no price, the whole account is excluded from the total and shows the reason. Cash is not included. Only symbols are sent to Yahoo.
+
 ### Import an extraETF holdings export
 
 Open **Portfolio → Manage accounts → Import extraETF Investments**, choose the official Investments CSV, confirm the number of holdings in extraETF, and choose the maximum file age you accept. Add the imported source, save, and refresh. Transactions, dividends and X-Ray exports are not holdings and are refused. Imports are local file evidence, separate from broker connections; no extraETF login or browser scraping is used.

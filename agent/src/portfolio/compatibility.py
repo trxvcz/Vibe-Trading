@@ -155,7 +155,7 @@ def partial_valuation_basis(broker: str, include_cash: bool) -> str | None:
     Returns:
         The scope of a partial total, or None for an unfiltered account.
     """
-    if broker in {"toss", "extraetf"}:
+    if broker in {"toss", "extraetf", "manual"}:
         return "holdings_only"
     # Margin accounts use reported equity without a separable cash leg.
     if not include_cash and broker not in {"mt5", "etoro"}:
@@ -219,7 +219,7 @@ def current_account_valuation(account: Mapping[str, Any]) -> bool:
         or account.get("source_kind", "connection") != "connection"
     ):
         return False
-    if broker == "extraetf" and account.get("environment", "import") != "import":
+    if broker in {"extraetf", "manual"} and account.get("environment", "import") != "import":
         return False
     if account.get("status") != "ok":
         return True

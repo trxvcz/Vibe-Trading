@@ -230,6 +230,40 @@ def get_chart(
     return _parse_chart(payload, yahoo_symbol, meta_out)
 
 
+def get_last_quote(symbol: str) -> Dict[str, Any]:
+    """Read the last regular-market price and the instrument it belongs to.
+
+    Args:
+        symbol: Project-side symbol (mapped via :func:`map_symbol`).
+
+    Returns:
+        ``name``, ``type``, ``currency`` (``"GBp"`` for pence), ``price`` and
+        ``time`` as epoch seconds; a field Yahoo omits is ``None``.
+
+    Raises:
+        requests.RequestException: On a network/HTTP failure.
+        ValueError: If Yahoo reports an error or answers for another symbol.
+    """
+    yahoo_symbol = map_symbol(symbol)
+    payload = throttled_get_json(
+        f"{_CHART_BASE}/{yahoo_symbol}",
+        host_key=HOST_KEY,
+        min_interval=_min_interval(),
+        params={"interval": "1d", "range": "5d"},
+    )
+    result = (((payload or {}).get("chart") or {}).get("result") or [{}])[0] or {}
+    meta = result.get("meta") or {}
+    if str(meta.get("symbol") or "").upper() != yahoo_symbol.upper():
+        raise ValueError(f"Yahoo returned no matching instrument for {symbol}.")
+    return {
+        "name": meta.get("longName") or meta.get("shortName"),
+        "type": meta.get("instrumentType"),
+        "currency": meta.get("currency"),
+        "price": optional_float(meta.get("regularMarketPrice")),
+        "time": meta.get("regularMarketTime"),
+    }
+
+
 _GBP_PENCE_CURRENCY = "GBp"
 
 

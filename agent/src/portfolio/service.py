@@ -21,7 +21,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Callable
 
 from src.portfolio.changes import checked_display_rate, checked_lot, explain_changes, reporting_rate, unavailable_currencies
-from src.portfolio.imports import aware_time
+from src.portfolio.imports import IMPORT_KINDS, aware_time
+from src.portfolio.manual import Quotes, parse_holdings, quote_symbols, quoted_positions
 from src.portfolio.config import (
     PortfolioSettingsStore,
     PortfolioSource,
@@ -37,7 +38,7 @@ from src.portfolio.compatibility import (
     partial_valuation_basis,
     profile_compatibility,
 )
-from src.portfolio.fx import DISPLAY_RATE_CURRENCIES, REFERENCE_SOURCE, FxQuote, Rates, build_rates, from_usd, reference_current
+from src.portfolio.fx import DISPLAY_RATE_CURRENCIES, REFERENCE_SOURCE, FxQuote, Rates, build_rates, from_usd, reference_current, to_usd
 from src.portfolio.normalization import (
     _decimal,
     account_balance_details,
@@ -413,6 +414,7 @@ class PortfolioService:
         get_longbridge_quotes: Callable[..., dict[str, Any]] | None = None,
         fx_fetcher: Callable[[], FxQuote | tuple[Decimal, Decimal, str]] | None = None,
         progress_callback: Callable[[str, str, str | None], None] | None = None,
+        holding_quotes: Quotes = quote_symbols,
     ) -> None:
         """Wire the service to its stores and connector read functions.
 
@@ -432,6 +434,7 @@ class PortfolioService:
                 for injected readers). Defaults to the reference-rate HTTPS fetch.
             progress_callback: Called as ``(source_id, status, error)`` while a
                 refresh walks its sources.
+            holding_quotes: Price reader for manual holdings lists.
         """
         self._use_connection_scoped_reads = get_account is None and get_positions is None
         self._use_connection_scoped_quotes = get_quote is None
@@ -452,6 +455,7 @@ class PortfolioService:
         self._get_longbridge_quotes = get_longbridge_quotes
         self._fx_fetcher = fx_fetcher or self._fetch_fx
         self._progress_callback = progress_callback
+        self._holding_quotes = holding_quotes
         self.settings_store = settings_store or PortfolioSettingsStore()
 
     def settings(self) -> dict[str, Any]:
@@ -475,6 +479,58 @@ class PortfolioService:
             ValueError: If the payload fails validation; nothing is written.
         """
         return self.settings_store.save(payload).to_dict()
+
+    def preview_holdings(self, text: str) -> dict[str, Any]:
+        """Price a manual list without storing it.
+
+        Args:
+            text: List accepted by ``manual.parse_holdings``.
+
+        Returns:
+            Every row with its value in the display currency or its error, and
+            the total, which is None until all rows are usable.
+
+        Raises:
+            ValueError: The list cannot be read at all.
+            RuntimeError: Exchange rates are unavailable.
+        """
+        rows = quoted_positions(parse_holdings(text), self._holding_quotes)
+        currency = self.settings_store.load().display_currency
+        rates = self._rates()[0].rates
+        total = Decimal("0")
+        for row in rows:
+            row["value"] = None
+            if row["error"]:
+                continue
+            value = from_usd(to_usd(_decimal(row["quantity"]) * _decimal(row["market_price"]), row["currency"], rates),
+                             currency, rates)
+            row["value"] = wire_number(value)
+            total += value
+        ready = not any(row["error"] for row in rows)
+        return {"currency": currency, "rows": rows, "ready": ready, "total": wire_number(total) if ready else None}
+
+    def import_holdings(self, text: str) -> list[dict[str, Any]]:
+        """Store a manual list and select its accounts, keeping other sources.
+
+        Args:
+            text: List accepted by ``manual.parse_holdings``.
+
+        Returns:
+            Import metadata per account.
+
+        Raises:
+            ValueError: A row cannot be read, or the accounts cannot be selected.
+        """
+        imported = self.settings_store.import_store.save_manual(parse_holdings(text))
+        settings = self.settings()
+        selected = {source["connection_id"] for source in settings["sources"]}
+        settings["sources"].extend(
+            {"connection_id": item["id"], "source_kind": "manual", "label": item["label"],
+             "order": len(settings["sources"]) + index, "include_cash": False}
+            for index, item in enumerate(imported) if item["id"] not in selected
+        )
+        self.save_settings(settings)
+        return imported
 
     def sources(self) -> list[dict[str, Any]]:
         """Return local read-only connections eligible for this portfolio.
@@ -617,10 +673,10 @@ class PortfolioService:
         accounts: list[dict[str, Any]] = []
         for source in sources:
             result = results[source.id]
-            if source.source_kind == "extraetf":
+            if source.source_kind in IMPORT_KINDS:
                 profile = None
                 profile_id = None
-                broker = "extraetf"
+                broker = source.source_kind
             else:
                 connection, profile = connections[source.id]
                 profile_id = connection.profile_id
@@ -864,7 +920,7 @@ class PortfolioService:
         checked = {}
         for snapshot in snapshots:
             for row in snapshot["accounts"]:
-                if row.get("source_kind") != "extraetf" or row["status"] != "ok":
+                if row.get("source_kind") not in IMPORT_KINDS or row["status"] != "ok":
                     continue
                 key = row["source_id"]
                 if key not in checked:
@@ -1026,7 +1082,7 @@ class PortfolioService:
             **({"summary_login_key": summary_key} if summary_key else {}),
             "read_origin": origin,
             "label": source.label,
-            "broker": profile.connector if profile is not None else "extraetf",
+            "broker": profile.connector if profile is not None else source.source_kind,
             "source_kind": source.source_kind,
             "environment": profile.environment if profile is not None else "import",
             "include_cash": source.include_cash,
@@ -1113,8 +1169,8 @@ class PortfolioService:
         for source in sources:
             if not source.enabled:
                 continue
-            if source.source_kind == "extraetf":
-                identity = ["extraetf", self.settings_store.import_store.get(source.id)["imported_at"]]
+            if source.source_kind in IMPORT_KINDS:
+                identity = [source.source_kind, self.settings_store.import_store.get(source.id)["imported_at"]]
             else:
                 connection, profile = self._connection_profile(source)
                 if connection.credentials_pending:
@@ -1130,7 +1186,7 @@ class PortfolioService:
                 if route:
                     identity.append(route)
             bindings[source.id] = _digest(identity)
-            if prior is not None and source.source_kind == "extraetf":
+            if prior is not None and source.source_kind in IMPORT_KINDS:
                 prior[source.id] = bindings[source.id]
         return bindings
 
@@ -1196,12 +1252,12 @@ class PortfolioService:
             source = sources[account["source_id"]]
             if source.source_kind != account.get("source_kind", "connection"):
                 raise ValueError("The source type changed.")
-            if source.source_kind == "extraetf":
+            if source.source_kind in IMPORT_KINDS:
                 original = account.get("import_metadata") or {}
                 imported = self.settings_store.import_store.get(source.id)
                 if not original.get("sha256") or original["sha256"] != imported["sha256"]:
                     raise ValueError("The original import does not match.")
-                profile = "extraetf"
+                profile = source.source_kind
             else:
                 connection, resolved = self._connection_profile(source)
                 profile = connection.profile_id
@@ -1240,7 +1296,7 @@ class PortfolioService:
             source_id = row.get("source_id")
             connection = connections.get(source_id)
             if connection is None:
-                if row.get("binding_key") or row.get("source_kind") != "extraetf":
+                if row.get("binding_key") or row.get("source_kind") not in IMPORT_KINDS:
                     return False
                 continue
             if row.get("profile_id", connection.profile_id) != connection.profile_id:
@@ -1815,8 +1871,8 @@ class PortfolioService:
             RuntimeError: If the profile is not read-only, or either connector
                 read returns a non-success status.
         """
-        if source.source_kind == "extraetf":
-            return self.settings_store.import_store.collect(source)
+        if source.source_kind in IMPORT_KINDS:
+            return self.settings_store.import_store.collect(source, self._holding_quotes)
         connection, profile = pinned_connection
         if connection.credentials_pending:
             raise RuntimeError("Credential update incomplete. Save credentials again.")
@@ -2270,7 +2326,13 @@ class PortfolioService:
 
         for account in accounts:
             metadata = account.get("import_metadata")
-            if metadata:
+            if metadata and metadata["source_kind"] == "manual":
+                add("manualImport",
+                    f"{account['label']}: quantities as entered on {metadata['imported_at']}, valued at Yahoo prices. "
+                    "Cash is not included. Import a new list after you trade.",
+                    label=account["label"], imported=metadata["imported_at"],
+                )
+            elif metadata:
                 add("import",
                     f"extraETF file modified {metadata['source_mtime']}; file mtime is not a price observation. "
                     f"Expires {metadata['expires_at']} under your freshness policy. "
